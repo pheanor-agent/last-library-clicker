@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="마지막 도서관에서 지식을 기록하고 사라지는 문서를 보존하세요.">
+  <title>마지막 도서관: 지식을 보존하라</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="hero">
+      <p class="eyebrow">마지막 도서관</p>
+      <h1>지식을 보존하라</h1>
+      <p class="save-status" id="save-status" role="status">저장 준비 중…</p>
+    </header>
+
+    <div class="layout">
+      <section class="main-column" aria-label="게임 진행">
+        <section class="goal panel" aria-labelledby="goal-title">
+          <h2 id="goal-title">현재 목표</h2>
+          <p id="goal">첫 기록을 남기세요.</p>
+        </section>
+
+        <section class="metrics panel" aria-label="현재 자원">
+          <div><span class="metric-label">지식</span><strong id="knowledge">0</strong></div>
+          <div><span class="metric-label">초당 생산</span><strong id="rate">0</strong></div>
+          <div><span class="metric-label">시대</span><strong id="stage">ruins</strong></div>
+        </section>
+
+        <button class="record-button" id="record" type="button">기록하기</button>
+
+        <section class="panel" aria-labelledby="upgrades-title">
+          <h2 id="upgrades-title">작업대</h2>
+          <div class="upgrade-list" id="upgrades"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="log-title">
+          <h2 id="log-title">최근 기록</h2>
+          <ol class="event-log" id="event-log"><li>아직 기록이 없습니다.</li></ol>
+        </section>
+      </section>
+
+      <aside class="side-column" aria-label="보관함과 저장">
+        <details class="panel" open>
+          <summary>문서 보관함 <span id="archive-count">0/9</span></summary>
+          <div class="archive" id="archive"><p>발견한 문서가 여기에 보관됩니다.</p></div>
+        </details>
+
+        <details class="panel">
+          <summary>저장 및 백업</summary>
+          <div class="save-tools">
+            <button type="button" id="export">Export</button>
+            <label class="file-button" for="import">Import JSON</label>
+            <input id="import" type="file" accept="application/json,.json">
+            <p id="import-message" class="tool-message" role="status"></p>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <footer><small>이 기록은 이 브라우저에 저장됩니다. 중요한 진행은 Export로 백업하세요.</small></footer>
+  </main>
+</body>
+</html>

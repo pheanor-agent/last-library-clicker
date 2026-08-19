@@ -1,0 +1,12 @@
+{
+  "name": "last-library-clicker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/game.test.js",
+    "test:smoke": "playwright test tests/smoke.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0"
+  }
+}

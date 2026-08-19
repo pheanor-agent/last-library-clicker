@@ -1,0 +1,159 @@
+import {
+  SAVE_KEY, createInitialState, derive, record, applyElapsed, applyOffline,
+  buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry
+} from './game.js';
+import { MANIFEST } from './content.js';
+
+const $ = (selector) => document.querySelector(selector);
+const number = new Intl.NumberFormat('ko-KR');
+let state;
+let lastUpdateAtMs = Date.now();
+let logs = [];
+let saveError = false;
+
+function readStoredState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const candidate = JSON.parse(raw);
+    return validateState(candidate).ok ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+function persist(candidate, now = Date.now()) {
+  const next = { ...candidate, lastSavedAtMs: now };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(next));
+    state = next;
+    saveError = false;
+    return true;
+  } catch {
+    saveError = true;
+    return false;
+  }
+}
+
+function boot() {
+  const now = Date.now();
+  const stored = readStoredState();
+  if (!stored) {
+    state = createInitialState(now);
+    persist(state, now);
+  } else {
+    const offline = applyOffline(stored, now).state;
+    if (!persist(offline, now)) state = stored;
+    addLog('system', offline === stored ? '저장된 기록을 불러왔습니다.' : '오프라인 기록을 반영했습니다.');
+  }
+  lastUpdateAtMs = now;
+  render();
+}
+
+function addLog(type, text) {
+  logs = [logEntry(type, text), ...logs].slice(0, 10);
+}
+
+function tick(now = Date.now()) {
+  const elapsedSec = Math.max(0, now - lastUpdateAtMs) / 1000;
+  if (elapsedSec > 0 && state.upgrades.scribe > 0) {
+    const result = applyElapsed(state, elapsedSec);
+    state = result.state;
+  }
+  lastUpdateAtMs = now;
+}
+
+function checkpoint(now = Date.now()) {
+  tick(now);
+  const saved = persist(state, now);
+  if (!saved) render();
+  return saved;
+}
+
+function displayRecord() {
+  const result = record(state, MANIFEST);
+  state = result.state;
+  if (result.document) addLog('document', `새 문서 발견: ${result.document.title}`);
+  else addLog('document', `지식 ${number.format(result.amount)}을 기록했습니다.`);
+  checkpoint();
+  render();
+}
+
+function displayUpgrade(id) {
+  checkpoint();
+  const result = buyUpgrade(state, id);
+  if (result.purchased) {
+    state = result.state;
+    const names = { recordPower: '기록 효율', scribe: '필경사', archiveRoom: '보존실' };
+    addLog('upgrade', `${names[id]} 레벨 ${state.upgrades[id]} 달성`);
+    checkpoint();
+  }
+  render();
+}
+
+function render() {
+  const details = derive(state);
+  $('#knowledge').textContent = number.format(state.knowledge);
+  $('#rate').textContent = `${number.format(details.autoRatePerSec)} /초`;
+  $('#stage').textContent = details.stage;
+  $('#goal').textContent = details.currentGoal;
+  $('#archive-count').textContent = `${state.discoveredTextIds.length}/${MANIFEST.length}`;
+  $('#save-status').textContent = saveError ? '저장 오류 — Export로 백업하세요.' : `자동 저장됨 · ${new Date(state.lastSavedAtMs).toLocaleTimeString('ko-KR')}`;
+
+  $('#upgrades').innerHTML = ['recordPower', 'scribe', 'archiveRoom'].map((id) => {
+    const names = { recordPower: '기록 효율', scribe: '필경사', archiveRoom: '보존실' };
+    const effects = { recordPower: '기록하기 보상 +1', scribe: '초당 지식 +1', archiveRoom: '오프라인 상한 +2시간' };
+    const level = state.upgrades[id];
+    const maxed = id === 'archiveRoom' && level >= 8;
+    const cost = maxed ? '최대 레벨' : `${number.format(upgradeCost(id, level))} 지식`;
+    return `<div class="upgrade"><div><strong>${names[id]} Lv.${level}</strong><small>${effects[id]} · 비용 ${cost}</small></div><button type="button" data-upgrade="${id}" ${maxed ? 'disabled' : ''}>구매</button></div>`;
+  }).join('');
+
+  const documents = state.discoveredTextIds.map((id) => MANIFEST.find((item) => item.id === id)).filter(Boolean);
+  $('#archive').innerHTML = documents.length ? documents.map((doc) => `<article class="document"><h3>${doc.title}</h3><small>${doc.author} · ${doc.type}</small><p>${doc.body}</p></article>`).join('') : '<p>발견한 문서가 여기에 보관됩니다.</p>';
+  $('#event-log').innerHTML = logs.length ? logs.map((item) => `<li><span>${item.text}</span> <time>${new Date(item.at).toLocaleTimeString('ko-KR')}</time></li>`).join('') : '<li>아직 기록이 없습니다.</li>';
+}
+
+$('#record').addEventListener('click', displayRecord);
+$('#upgrades').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-upgrade]');
+  if (button) displayUpgrade(button.dataset.upgrade);
+});
+$('#export').addEventListener('click', () => {
+  checkpoint();
+  const blob = new Blob([encodeExport(state)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'last-library-save.json';
+  anchor.click();
+  URL.revokeObjectURL(url);
+  $('#import-message').textContent = 'Export 파일을 저장했습니다.';
+});
+$('#import').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  checkpoint();
+  const result = decodeImport(await file.text());
+  if (!result.ok) {
+    $('#import-message').textContent = `Import 거부: ${result.reason}`;
+    $('#import-message').classList.add('error');
+    event.target.value = '';
+    return;
+  }
+  const imported = applyOffline(result.state, Date.now()).state;
+  if (persist(imported, Date.now())) {
+    lastUpdateAtMs = Date.now();
+    logs = [];
+    $('#import-message').textContent = 'Import 완료했습니다.';
+    $('#import-message').classList.remove('error');
+    render();
+  }
+  event.target.value = '';
+});
+
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') checkpoint(); });
+window.addEventListener('pagehide', () => checkpoint());
+setInterval(() => { tick(); render(); }, 1000);
+setInterval(() => checkpoint(), 10000);
+boot();

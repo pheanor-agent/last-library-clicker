@@ -1,0 +1,16 @@
+job_id: "JOB-3112"
+created_at: "2026-08-19T04:50:53+09:00"
+type: "기능"
+profile: "primary"
+requested_profile: "primary"
+effective_profile: "primary"
+workflow_mode: "primary"
+schema_version: "primary-v1"
+root_graph_id: "job-primary"
+root_graph_version: 1
+scope:
+  type: group
+  group_tag: ""
+  resolution_basis: "auto_detected"
+  group_config_version: 1
+
