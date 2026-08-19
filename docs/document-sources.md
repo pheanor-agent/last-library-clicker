@@ -21,6 +21,7 @@
 | `docs/request.md` | `jobs/JOB-3112-clicker-game/request.md` — 원 요청 audit |
 | `docs/manifest.yaml` | `jobs/JOB-3112-clicker-game/manifest.yaml` — JOB metadata/manifest snapshot |
 | `docs/design-and-background.md` | `jobs/JOB-3112-clicker-game/JOB-3112-design-and-background.md` — 통합 자료 snapshot |
+| `docs/story-driven-ux-design.md` | 신규 UX 설계 — 스토리 기반 목표·문서·시대 표시 기준 |
 
 ## Rules
 
