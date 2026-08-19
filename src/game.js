@@ -22,8 +22,10 @@ export function cloneState(state) {
 
 export function derive(state) {
   const stage = state.totalKnowledge < 100 ? 'ruins' : state.totalKnowledge < 1000 ? 'survivors' : 'chronicle';
+  const stageLabel = { ruins: '폐허의 시대', survivors: '생존자의 시대', chronicle: '연대의 시대' }[stage];
   return {
     stage,
+    stageLabel,
     clickPower: 1 + state.upgrades.recordPower,
     autoRatePerSec: state.upgrades.scribe,
     offlineCapHours: 8 + state.upgrades.archiveRoom * 2,

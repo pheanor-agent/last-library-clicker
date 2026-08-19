@@ -95,7 +95,7 @@ function render() {
   const details = derive(state);
   $('#knowledge').textContent = number.format(state.knowledge);
   $('#rate').textContent = `${number.format(details.autoRatePerSec)} /초`;
-  $('#stage').textContent = details.stage;
+  $('#stage').textContent = details.stageLabel;
   $('#goal').textContent = details.currentGoal;
   $('#archive-count').textContent = `${state.discoveredTextIds.length}/${MANIFEST.length}`;
   $('#save-status').textContent = saveError ? '저장 오류 — Export로 백업하세요.' : `자동 저장됨 · ${new Date(state.lastSavedAtMs).toLocaleTimeString('ko-KR')}`;

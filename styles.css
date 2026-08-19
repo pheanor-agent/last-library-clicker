@@ -32,6 +32,11 @@ h2 { margin-top: 0; font-size: 1.1rem; }
 .main-column, .side-column { display: grid; gap: 1rem; align-content: start; }
 .panel { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 0.9rem; background: color-mix(in srgb, var(--panel) 94%, transparent); }
 .goal p { margin: 0; font-size: 1.2rem; }
+.goal small { display: block; margin-top: 0.45rem; }
+.guide dl { display: grid; gap: 0.7rem; margin: 0; }
+.guide dl div { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; }
+.guide dt { color: var(--accent-strong); font-weight: 700; }
+.guide dd { margin: 0; color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .metrics div { min-width: 0; padding: 0.75rem; border-radius: 0.6rem; background: var(--panel-2); }
 .metric-label, .metrics strong { display: block; }
