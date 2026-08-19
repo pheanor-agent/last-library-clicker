@@ -1,8 +1,9 @@
 import {
   SAVE_KEY, createInitialState, derive, record, applyElapsed, applyOffline,
-  buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry
+  buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry,
+  advanceStory, touchStoryFragment
 } from './game.js';
-import { MANIFEST } from './content.js';
+import { MANIFEST, STORY_FRAGMENTS_BY_ID } from './content.js';
 
 const $ = (selector) => document.querySelector(selector);
 const number = new Intl.NumberFormat('ko-KR');
@@ -47,6 +48,7 @@ function boot() {
     addLog('system', offline === stored ? '저장된 기록을 불러왔습니다.' : '오프라인 기록을 반영했습니다.');
   }
   lastUpdateAtMs = now;
+  updateStory(now);
   render();
 }
 
@@ -61,6 +63,15 @@ function tick(now = Date.now()) {
     state = result.state;
   }
   lastUpdateAtMs = now;
+  updateStory(now);
+}
+
+function updateStory(now = Date.now()) {
+  const result = advanceStory(state, now);
+  if (!result.updated) return result;
+  state = result.state;
+  addLog('story', result.reason === 'chapter' ? `${result.fragment.chapter} 챕터의 새 조각이 나타났습니다.` : '새로운 이야기 조각이 나타났습니다.');
+  return result;
 }
 
 function checkpoint(now = Date.now()) {
@@ -73,6 +84,7 @@ function checkpoint(now = Date.now()) {
 function displayRecord() {
   const result = record(state, MANIFEST);
   state = result.state;
+  updateStory();
   if (result.document) addLog('document', `새 문서 발견: ${result.document.title}`);
   else addLog('document', `지식 ${number.format(result.amount)}을 기록했습니다.`);
   checkpoint();
@@ -93,10 +105,16 @@ function displayUpgrade(id) {
 
 function render() {
   const details = derive(state);
+  const currentStory = state.storyFragmentId ? STORY_FRAGMENTS_BY_ID.get(state.storyFragmentId) : null;
   $('#knowledge').textContent = number.format(state.knowledge);
   $('#rate').textContent = `${number.format(details.autoRatePerSec)} /초`;
   $('#stage').textContent = details.stageLabel;
   $('#goal').textContent = details.currentGoal;
+  $('#story-chapter').textContent = `${details.stageLabel} · 이야기 조각`;
+  $('#story-fragment').textContent = currentStory?.text ?? '아직 읽히지 않은 문장이 어둠 속에 남아 있습니다.';
+  $('#story-fragment').disabled = !currentStory;
+  $('#story-archive-count').textContent = `${state.storyArchiveIds.length}/5`;
+  $('#story-archive').innerHTML = state.storyArchiveIds.map((id) => STORY_FRAGMENTS_BY_ID.get(id)).filter(Boolean).map((fragment) => `<li>${fragment.text}</li>`).join('') || '<li>터치해 보관한 조각이 없습니다.</li>';
   $('#archive-count').textContent = `${state.discoveredTextIds.length}/${MANIFEST.length}`;
   $('#save-status').textContent = saveError ? '저장 오류 — Export로 백업하세요.' : `자동 저장됨 · ${new Date(state.lastSavedAtMs).toLocaleTimeString('ko-KR')}`;
 
@@ -115,6 +133,14 @@ function render() {
 }
 
 $('#record').addEventListener('click', displayRecord);
+$('#story-fragment').addEventListener('click', () => {
+  const result = touchStoryFragment(state, state.storyFragmentId);
+  if (!result.touched) return;
+  state = result.state;
+  addLog('story', '이야기 조각을 보관함에 남겼습니다.');
+  checkpoint();
+  render();
+});
 $('#upgrades').addEventListener('click', (event) => {
   const button = event.target.closest('[data-upgrade]');
   if (button) displayUpgrade(button.dataset.upgrade);

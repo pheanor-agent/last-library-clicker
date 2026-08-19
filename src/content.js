@@ -47,3 +47,22 @@ export const MANIFEST = [
 ];
 
 export const MANIFEST_BY_ID = new Map(MANIFEST.map((item) => [item.id, item]));
+
+export const STORY_FRAGMENTS = [
+  { id: 'ruins.fragment.01', chapter: 'ruins', text: '꺼진 서가 사이로, 누군가 아직 마르지 않은 잉크를 남겨 두었다.', weight: 1 },
+  { id: 'ruins.fragment.02', chapter: 'ruins', text: '불은 책장을 태웠지만, 같은 문장만은 이상하리만큼 오래 버텼다.', weight: 1 },
+  { id: 'ruins.fragment.03', chapter: 'ruins', text: '필경사의 자리에는 의자 하나와, 주인이 돌아오지 못한 이유만 남아 있었다.', weight: 1 },
+  { id: 'ruins.fragment.04', chapter: 'ruins', text: '목록의 빈칸은 실수처럼 보였지만, 누군가는 그 자리를 일부러 비워 두었다.', weight: 1 },
+  { id: 'survivors.foreshadow.01', chapter: 'survivors', text: '문을 닫은 뒤에도 도서관 안쪽에서 종이를 넘기는 소리가 들렸다는 증언이 있다.', weight: 0.12, foreshadow: true },
+  { id: 'survivors.fragment.01', chapter: 'survivors', text: '생존자들은 도서관이 불탔다고 기록했지만, 불이 시작된 곳은 적지 않았다.', weight: 1 },
+  { id: 'survivors.fragment.02', chapter: 'survivors', text: '관리국 공문은 사라진 문서가 처음부터 존재하지 않았다고 단정한다.', weight: 1 },
+  { id: 'survivors.fragment.03', chapter: 'survivors', text: '같은 문장을 베껴 쓸 때마다 원본에서 다른 단어 하나가 먼저 지워졌다.', weight: 1 },
+  { id: 'survivors.fragment.04', chapter: 'survivors', text: '누군가는 기록을 보존했고, 누군가는 보존된 기록을 다시 지우고 있었다.', weight: 1 },
+  { id: 'chronicle.foreshadow.01', chapter: 'chronicle', text: '최초의 사서는 기록하라는 명령과 함께, 한 가지 이름만은 남기지 말라고 했다.', weight: 0.12, foreshadow: true },
+  { id: 'chronicle.fragment.01', chapter: 'chronicle', text: '7번 서가는 책을 보관하는 곳이 아니라, 책이 기억하는 사람을 보관하는 곳이었다.', weight: 1 },
+  { id: 'chronicle.fragment.02', chapter: 'chronicle', text: '최초 명령의 마지막 줄은 누가 썼는지보다, 누가 지웠는지가 더 선명했다.', weight: 1 },
+  { id: 'chronicle.fragment.03', chapter: 'chronicle', text: '색인의 마지막 항목은 비어 있었지만, 다음 문장을 위한 자리는 남아 있었다.', weight: 1 },
+  { id: 'chronicle.fragment.04', chapter: 'chronicle', text: '도서관은 끝난 이야기를 보관하지 않는다. 아직 읽히지 않은 이야기만 남긴다.', weight: 1 }
+];
+
+export const STORY_FRAGMENTS_BY_ID = new Map(STORY_FRAGMENTS.map((item) => [item.id, item]));

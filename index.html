@@ -24,14 +24,11 @@
           <small>목표를 달성하려면 아래의 기록하기를 누르세요.</small>
         </section>
 
-        <section class="guide panel" aria-labelledby="guide-title">
-          <h2 id="guide-title">게임 안내</h2>
-          <dl>
-            <div><dt>목표</dt><dd>다음으로 발견할 문서와 해야 할 일을 알려줍니다.</dd></div>
-            <div><dt>시대</dt><dd>누적 기록량에 따라 바뀌는 이야기 단계입니다. 100·1,000 누적 지식에서 전환됩니다.</dd></div>
-            <div><dt>지식</dt><dd>기록하기와 자동 생산으로 얻으며, 작업대 업그레이드에 사용합니다.</dd></div>
-            <div><dt>문서 보관함</dt><dd>기록하기로 발견한 문서를 읽고 다시 볼 수 있는 곳입니다. 자동 생산만으로는 새 문서를 발견하지 않습니다.</dd></div>
-          </dl>
+        <section class="story panel" aria-labelledby="story-title">
+          <h2 id="story-title">읽히지 않은 문장</h2>
+          <p class="story-chapter" id="story-chapter">폐허의 시대 · 이야기 조각</p>
+          <button class="story-fragment" id="story-fragment" type="button">아직 읽히지 않은 문장이 어둠 속에 남아 있습니다.</button>
+          <small>문장을 터치하면 문서 보관함에 남습니다.</small>
         </section>
 
         <section class="metrics panel" aria-label="현재 자원">
@@ -57,6 +54,8 @@
         <details class="panel" open>
           <summary>문서 보관함 <span id="archive-count">0/9</span></summary>
           <div class="archive" id="archive"><p>발견한 문서가 여기에 보관됩니다.</p></div>
+          <h3 class="archive-subtitle">최근 이야기 조각 <span id="story-archive-count">0/5</span></h3>
+          <ol class="story-archive" id="story-archive"><li>터치해 보관한 조각이 없습니다.</li></ol>
         </details>
 
         <details class="panel">

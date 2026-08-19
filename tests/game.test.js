@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createInitialState, derive, record, applyElapsed, applyOffline,
-  buyUpgrade, decodeImport, encodeExport, validateState
+  buyUpgrade, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment
 } from '../src/game.js';
-import { MANIFEST } from '../src/content.js';
+import { MANIFEST, STORY_FRAGMENTS } from '../src/content.js';
 
 const stateAt = (changes = {}) => ({ ...createInitialState(1_000), ...changes, upgrades: { ...createInitialState(1_000).upgrades, ...(changes.upgrades ?? {}) } });
 
@@ -72,4 +72,37 @@ test('V6: manifest has nine stable IDs', () => {
   assert.deepEqual(MANIFEST.map((item) => item.id), [
     'ruins.01', 'ruins.02', 'ruins.03', 'survivors.01', 'survivors.02', 'survivors.03', 'chronicle.01', 'chronicle.02', 'chronicle.03'
   ]);
+});
+
+test('Story: initial and timed updates stay inside the current chapter', () => {
+  const initial = advanceStory(createInitialState(1_000), 1_000, () => 0.5);
+  assert.equal(initial.updated, true);
+  assert.equal(initial.fragment.chapter, 'ruins');
+  const later = advanceStory(initial.state, 62_000, () => 0.5);
+  assert.equal(later.updated, true);
+  assert.equal(later.fragment.chapter, 'ruins');
+  assert.notEqual(later.fragment.id, initial.fragment.id);
+});
+
+test('Story: chapter transition updates immediately and touch archive keeps five newest', () => {
+  const base = stateAt({ totalKnowledge: 100, knowledge: 100, storyChapter: 'ruins', storyFragmentId: 'ruins.fragment.01', storyLastUpdatedAtMs: 90_000, storyLastKnowledge: 99 });
+  const changed = advanceStory(base, 90_001, () => 0.5);
+  assert.equal(changed.updated, true);
+  assert.equal(changed.reason, 'chapter');
+  assert.equal(changed.fragment.chapter, 'survivors');
+
+  let state = createInitialState(1_000);
+  for (const fragment of STORY_FRAGMENTS.slice(0, 6)) {
+    state = { ...state, storyFragmentId: fragment.id };
+    state = touchStoryFragment(state, fragment.id).state;
+  }
+  assert.equal(state.storyArchiveIds.length, 5);
+  assert.deepEqual(state.storyArchiveIds, STORY_FRAGMENTS.slice(1, 6).map((item) => item.id).reverse());
+  assert.equal(validateState(state).ok, true);
+});
+
+test('Story: malformed story archive fails closed', () => {
+  const state = createInitialState(1_000);
+  assert.equal(validateState({ ...state, storyArchiveIds: ['unknown.fragment'] }).ok, false);
+  assert.equal(validateState({ ...state, storyArchiveIds: STORY_FRAGMENTS.slice(0, 6).map((item) => item.id) }).ok, false);
 });

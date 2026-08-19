@@ -23,5 +23,9 @@ test('native button and archive are usable', async ({ page }) => {
   await page.locator('#record').press('Enter');
   await expect(page.locator('#knowledge')).toHaveText('1');
   await expect(page.locator('#archive')).toContainText('첫 소실 기록');
+  await expect(page.locator('#story-fragment')).toBeVisible();
+  await page.locator('#story-fragment').click();
+  await expect(page.locator('#story-archive-count')).toHaveText('1/5');
+  await expect(page.locator('#story-archive li')).toHaveCount(1);
   await page.locator('summary').first().press('Space');
 });

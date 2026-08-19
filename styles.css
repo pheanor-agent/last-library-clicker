@@ -32,11 +32,10 @@ h2 { margin-top: 0; font-size: 1.1rem; }
 .main-column, .side-column { display: grid; gap: 1rem; align-content: start; }
 .panel { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 0.9rem; background: color-mix(in srgb, var(--panel) 94%, transparent); }
 .goal p { margin: 0; font-size: 1.2rem; }
-.goal small { display: block; margin-top: 0.45rem; }
-.guide dl { display: grid; gap: 0.7rem; margin: 0; }
-.guide dl div { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; }
-.guide dt { color: var(--accent-strong); font-weight: 700; }
-.guide dd { margin: 0; color: var(--muted); }
+.goal small, .story small { display: block; margin-top: 0.45rem; }
+.story-chapter { margin: -0.4rem 0 0.6rem; color: var(--accent); font-size: 0.9rem; }
+.story-fragment { width: 100%; min-height: 74px; text-align: left; border-color: var(--accent); background: var(--panel-2); }
+.story-fragment:disabled { cursor: default; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
 .metrics div { min-width: 0; padding: 0.75rem; border-radius: 0.6rem; background: var(--panel-2); }
 .metric-label, .metrics strong { display: block; }
@@ -52,6 +51,10 @@ h2 { margin-top: 0; font-size: 1.1rem; }
 .event-log time { color: var(--muted); font-size: 0.8rem; }
 summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; }
 .archive { display: grid; gap: 0.75rem; padding-top: 0.75rem; }
+.archive-subtitle { margin: 1rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
+.archive-subtitle span { color: var(--muted); font-weight: 400; }
+.story-archive { margin: 0; padding: 0.5rem 0 0 1.25rem; color: var(--muted); }
+.story-archive li { margin: 0.45rem 0; }
 .document { padding: 0.75rem; border-left: 3px solid var(--accent); background: var(--panel-2); }
 .document h3 { margin: 0; font-size: 1rem; }
 .document p { margin: 0.4rem 0 0; }
