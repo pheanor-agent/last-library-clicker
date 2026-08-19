@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createInitialState, derive, record, applyElapsed, applyOffline,
-  buyUpgrade, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment
+  buyUpgrade, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment,
+  resetState, STORY_TIME_MIN_MS, STORY_TIME_MAX_MS, STORY_RECORD_MIN, STORY_RECORD_MAX
 } from '../src/game.js';
 import { MANIFEST, STORY_FRAGMENTS } from '../src/content.js';
 
@@ -105,4 +106,27 @@ test('Story: malformed story archive fails closed', () => {
   const state = createInitialState(1_000);
   assert.equal(validateState({ ...state, storyArchiveIds: ['unknown.fragment'] }).ok, false);
   assert.equal(validateState({ ...state, storyArchiveIds: STORY_FRAGMENTS.slice(0, 6).map((item) => item.id) }).ok, false);
+});
+
+test('Story: refresh schedule is 30-60 seconds or 10-20 record clicks', () => {
+  const initial = advanceStory(createInitialState(1_000), 1_000, () => 0.5);
+  assert.ok(initial.state.storyNextUpdateAtMs - 1_000 >= STORY_TIME_MIN_MS);
+  assert.ok(initial.state.storyNextUpdateAtMs - 1_000 <= STORY_TIME_MAX_MS);
+  assert.ok(initial.state.storyNextRecordCount >= STORY_RECORD_MIN);
+  assert.ok(initial.state.storyNextRecordCount <= STORY_RECORD_MAX);
+  let state = initial.state;
+  for (let index = 0; index < state.storyNextRecordCount - 1; index += 1) state = record(state).state;
+  assert.equal(advanceStory(state, 2_000, () => 0.5).updated, false);
+  state = record(state).state;
+  assert.equal(advanceStory(state, 2_000, () => 0.5).updated, true);
+});
+
+test('Reset: returns a clean initial state', () => {
+  const reset = resetState(9_000);
+  assert.equal(reset.knowledge, 0);
+  assert.equal(reset.totalKnowledge, 0);
+  assert.deepEqual(reset.discoveredTextIds, []);
+  assert.deepEqual(reset.storyArchiveIds, []);
+  assert.equal(reset.lastSavedAtMs, 9_000);
+  assert.equal(validateState(reset).ok, true);
 });

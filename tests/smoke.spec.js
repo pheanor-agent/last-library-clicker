@@ -28,4 +28,9 @@ test('native button and archive are usable', async ({ page }) => {
   await expect(page.locator('#story-archive-count')).toHaveText('1/5');
   await expect(page.locator('#story-archive li')).toHaveCount(1);
   await page.locator('summary').first().press('Space');
+  await page.locator('summary').nth(1).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('#reset').click();
+  await expect(page.locator('#knowledge')).toHaveText('0');
+  await expect(page.locator('#story-archive-count')).toHaveText('0/5');
 });

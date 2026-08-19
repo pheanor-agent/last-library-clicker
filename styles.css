@@ -19,7 +19,8 @@ button, summary, .file-button { font: inherit; }
 button, .file-button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--panel-2); color: var(--text); cursor: pointer; padding: 0.65rem 0.9rem; }
 button:hover, .file-button:hover { border-color: var(--accent); }
 button:focus-visible, summary:focus-visible, .file-button:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
-button:disabled { cursor: wait; opacity: 0.55; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+.danger-button { border-color: #9b4b4b; color: #ffc4c4; }
 
 .page-shell { width: min(100% - 2rem, 1100px); margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 0 max(2rem, env(safe-area-inset-bottom)); }
 .hero { padding: 1rem 0 1.5rem; border-bottom: 1px solid var(--border); }

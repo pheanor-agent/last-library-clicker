@@ -3,7 +3,10 @@ import { MANIFEST, MANIFEST_BY_ID, STORY_FRAGMENTS, STORY_FRAGMENTS_BY_ID } from
 export const SAVE_KEY = 'last-library.save.v1';
 export const ARCHIVE_MAX = 8;
 export const STORY_ARCHIVE_MAX = 5;
-const STORY_MIN_INTERVAL_MS = 12_000;
+export const STORY_TIME_MIN_MS = 30_000;
+export const STORY_TIME_MAX_MS = 60_000;
+export const STORY_RECORD_MIN = 10;
+export const STORY_RECORD_MAX = 20;
 const UPGRADE_KEYS = ['recordPower', 'scribe', 'archiveRoom'];
 
 export function createInitialState(now = Date.now()) {
@@ -18,6 +21,9 @@ export function createInitialState(now = Date.now()) {
     storyChapter: 'ruins',
     storyLastUpdatedAtMs: 0,
     storyLastKnowledge: 0,
+    storyRecordCount: 0,
+    storyNextUpdateAtMs: now + STORY_TIME_MIN_MS,
+    storyNextRecordCount: STORY_RECORD_MIN,
     productionRemainder: 0,
     lastSavedAtMs: now
   };
@@ -32,7 +38,10 @@ export function cloneState(state) {
     storyArchiveIds: Array.isArray(state.storyArchiveIds) ? [...state.storyArchiveIds] : [],
     storyChapter: state.storyChapter ?? 'ruins',
     storyLastUpdatedAtMs: state.storyLastUpdatedAtMs ?? 0,
-    storyLastKnowledge: state.storyLastKnowledge ?? 0
+    storyLastKnowledge: state.storyLastKnowledge ?? 0,
+    storyRecordCount: state.storyRecordCount ?? 0,
+    storyNextUpdateAtMs: state.storyNextUpdateAtMs ?? ((state.storyLastUpdatedAtMs ?? 0) + STORY_TIME_MIN_MS),
+    storyNextRecordCount: state.storyNextRecordCount ?? STORY_RECORD_MIN
   };
 }
 
@@ -45,8 +54,6 @@ export function derive(state) {
     clickPower: 1 + state.upgrades.recordPower,
     autoRatePerSec: state.upgrades.scribe,
     offlineCapHours: 8 + state.upgrades.archiveRoom * 2,
-    storyKnowledgeInterval: Math.max(5, Math.min(100, Math.round(Math.max(1, state.upgrades.scribe + 1) * 30))),
-    storyTimeIntervalSec: Math.max(15, Math.min(90, Math.round(60 / Math.max(1, state.upgrades.scribe + 1)))),
     currentGoal: stage === 'ruins' ? '첫 기록을 남기세요.' : stage === 'survivors' ? '생존자의 기록을 모으세요.' : '최초 명령의 흔적을 찾으세요.'
   };
 }
@@ -79,9 +86,9 @@ export function advanceStory(state, nowMs = Date.now(), random = Math.random) {
   const details = derive(next);
   const chapterChanged = next.storyChapter !== details.stage;
   const noFragment = !next.storyFragmentId;
-  const timeDue = nowMs - next.storyLastUpdatedAtMs >= details.storyTimeIntervalSec * 1000;
-  const knowledgeDue = next.totalKnowledge - next.storyLastKnowledge >= details.storyKnowledgeInterval;
-  if (!noFragment && !chapterChanged && nowMs - next.storyLastUpdatedAtMs < STORY_MIN_INTERVAL_MS && !timeDue && !knowledgeDue) {
+  const timeDue = nowMs >= next.storyNextUpdateAtMs;
+  const recordDue = next.storyRecordCount >= next.storyNextRecordCount;
+  if (!noFragment && !chapterChanged && !timeDue && !recordDue) {
     return { state: next, fragment: null, updated: false, reason: 'not-due' };
   }
   const fragment = selectStoryFragment(next, random);
@@ -90,7 +97,10 @@ export function advanceStory(state, nowMs = Date.now(), random = Math.random) {
   next.storyChapter = details.stage;
   next.storyLastUpdatedAtMs = nowMs;
   next.storyLastKnowledge = next.totalKnowledge;
-  return { state: next, fragment, updated: true, reason: chapterChanged ? 'chapter' : noFragment ? 'initial' : timeDue ? 'time' : 'knowledge' };
+  next.storyRecordCount = 0;
+  next.storyNextUpdateAtMs = nowMs + STORY_TIME_MIN_MS + Math.floor(random() * (STORY_TIME_MAX_MS - STORY_TIME_MIN_MS + 1));
+  next.storyNextRecordCount = STORY_RECORD_MIN + Math.floor(random() * (STORY_RECORD_MAX - STORY_RECORD_MIN + 1));
+  return { state: next, fragment, updated: true, reason: chapterChanged ? 'chapter' : noFragment ? 'initial' : timeDue ? 'time' : 'record' };
 }
 
 export function touchStoryFragment(state, id) {
@@ -126,9 +136,14 @@ export function record(state, manifest = MANIFEST) {
   const amount = derive(next).clickPower;
   next.knowledge += amount;
   next.totalKnowledge += amount;
+  next.storyRecordCount += 1;
   const document = selectNextDocument(next, manifest);
   if (document) next.discoveredTextIds.push(document.id);
   return { state: next, amount, document };
+}
+
+export function resetState(now = Date.now()) {
+  return createInitialState(now);
 }
 
 export function applyElapsed(state, elapsedSec) {
@@ -190,6 +205,9 @@ export function validateState(candidate) {
   if (candidate.storyArchiveIds !== undefined && (!Array.isArray(candidate.storyArchiveIds) || candidate.storyArchiveIds.length > STORY_ARCHIVE_MAX || new Set(candidate.storyArchiveIds).size !== candidate.storyArchiveIds.length || candidate.storyArchiveIds.some((id) => !STORY_FRAGMENTS_BY_ID.has(id)))) return { ok: false, reason: 'story-archive' };
   if (candidate.storyLastUpdatedAtMs !== undefined && !isFiniteNonNegativeInteger(candidate.storyLastUpdatedAtMs)) return { ok: false, reason: 'story-timestamp' };
   if (candidate.storyLastKnowledge !== undefined && !isFiniteNonNegativeInteger(candidate.storyLastKnowledge)) return { ok: false, reason: 'story-knowledge' };
+  if (candidate.storyRecordCount !== undefined && !isFiniteNonNegativeInteger(candidate.storyRecordCount)) return { ok: false, reason: 'story-record-count' };
+  if (candidate.storyNextUpdateAtMs !== undefined && !isFiniteNonNegativeInteger(candidate.storyNextUpdateAtMs)) return { ok: false, reason: 'story-next-timestamp' };
+  if (candidate.storyNextRecordCount !== undefined && (!isFiniteNonNegativeInteger(candidate.storyNextRecordCount) || candidate.storyNextRecordCount < STORY_RECORD_MIN || candidate.storyNextRecordCount > STORY_RECORD_MAX)) return { ok: false, reason: 'story-next-record-count' };
   return { ok: true };
 }
 

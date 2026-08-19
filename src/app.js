@@ -1,7 +1,7 @@
 import {
   SAVE_KEY, createInitialState, derive, record, applyElapsed, applyOffline,
   buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry,
-  advanceStory, touchStoryFragment
+  advanceStory, touchStoryFragment, resetState
 } from './game.js';
 import { MANIFEST, STORY_FRAGMENTS_BY_ID } from './content.js';
 
@@ -103,6 +103,19 @@ function displayUpgrade(id) {
   render();
 }
 
+function resetGame() {
+  if (!window.confirm('현재 기록과 업그레이드를 모두 지우고 처음부터 시작할까요?')) return;
+  const now = Date.now();
+  state = resetState(now);
+  logs = [];
+  saveError = false;
+  lastUpdateAtMs = now;
+  updateStory(now);
+  persist(state, now);
+  addLog('system', '새로운 기록을 시작했습니다.');
+  render();
+}
+
 function render() {
   const details = derive(state);
   const currentStory = state.storyFragmentId ? STORY_FRAGMENTS_BY_ID.get(state.storyFragmentId) : null;
@@ -145,6 +158,7 @@ $('#upgrades').addEventListener('click', (event) => {
   const button = event.target.closest('[data-upgrade]');
   if (button) displayUpgrade(button.dataset.upgrade);
 });
+$('#reset').addEventListener('click', resetGame);
 $('#export').addEventListener('click', () => {
   checkpoint();
   const blob = new Blob([encodeExport(state)], { type: 'application/json' });
