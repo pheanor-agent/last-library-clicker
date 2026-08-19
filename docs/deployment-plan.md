@@ -1,6 +1,6 @@
 # JOB-3112 배포 계획 — 마지막 도서관: 지식을 보존하라
 
-> 상태: 구현 승인 및 first playable slice 완료. commit/push·GitHub Pages 배포는 별도 승인 전 수행하지 않는다.
+> 상태: first playable slice 및 GitHub Pages 배포 완료. 이후 변경은 `main` push로 검증 후 자동 배포된다.
 
 ## 1. 배포 목표
 
@@ -196,4 +196,4 @@ MVP에서는 schemaVersion 1을 사용하므로 초기 배포에서 migration을
 3. 로컬 테스트 통과
 4. Pages 배포 승인
 
-현재 단계에서는 GitHub Actions workflow, commit, push, Pages 설정을 생성하지 않았다. Pages 배포 승인 후에만 실행한다.
+현재 Pages는 `main` push → verify → artifact → deploy workflow로 운영된다. 마지막 확인 URL은 `https://pheanor-agent.github.io/last-library-clicker/`이다.

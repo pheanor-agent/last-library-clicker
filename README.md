@@ -9,7 +9,9 @@ GitHub Pages용 텍스트·버튼 중심 클리커 게임.
 - `docs/design-and-background.md` — 통합 설계·배경 자료
 
 ## 구현 상태
-first playable slice 구현 완료. V1~V6 순수 규칙 테스트와 8개 responsive viewport + native interaction smoke가 통과했다. GitHub Pages 배포와 commit/push는 아직 수행하지 않았다.
+first playable slice 구현 및 GitHub Pages 배포 완료. V1~V6 순수 규칙 테스트와 8개 responsive viewport + native interaction smoke가 통과했다.
+
+Live: https://pheanor-agent.github.io/last-library-clicker/
 
 ## 파일 역할과 기준 위치
 
