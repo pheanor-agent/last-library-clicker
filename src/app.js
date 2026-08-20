@@ -1,7 +1,7 @@
 import {
   SAVE_KEY, createInitialState, derive, record, applyElapsed, applyOffline,
   buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry,
-  advanceStory, touchStoryFragment, resetState
+  advanceStory, touchStoryFragment, revealedStoryCombinations, resetState
 } from './game.js';
 import { MANIFEST, STORY_FRAGMENTS_BY_ID } from './content.js';
 
@@ -11,6 +11,7 @@ let state;
 let lastUpdateAtMs = Date.now();
 let logs = [];
 let saveError = false;
+let transitionTimer;
 
 function readStoredState() {
   try {
@@ -70,8 +71,26 @@ function updateStory(now = Date.now()) {
   const result = advanceStory(state, now);
   if (!result.updated) return result;
   state = result.state;
+  if (result.reason === 'chapter') showChapterTransition(result.fragment.chapter);
   addLog('story', result.reason === 'chapter' ? `${result.fragment.chapter} 챕터의 새 조각이 나타났습니다.` : '새로운 이야기 조각이 나타났습니다.');
   return result;
+}
+
+function showChapterTransition(chapterId) {
+  const banner = $('#chapter-transition');
+  const details = derive(state);
+  if (!banner) return;
+  banner.textContent = `${details.stageLabel} — 새로운 시대의 기록이 열렸습니다. ${details.currentGoal}`;
+  banner.hidden = false;
+  banner.classList.remove('is-active');
+  void banner.offsetWidth;
+  banner.classList.add('is-active');
+  banner.focus({ preventScroll: true });
+  clearTimeout(transitionTimer);
+  transitionTimer = setTimeout(() => {
+    banner.classList.remove('is-active');
+    banner.hidden = true;
+  }, 4200);
 }
 
 function checkpoint(now = Date.now()) {
@@ -85,8 +104,8 @@ function displayRecord() {
   const result = record(state, MANIFEST);
   state = result.state;
   updateStory();
-  if (result.document) addLog('document', `새 문서 발견: ${result.document.title}`);
-  else addLog('document', `지식 ${number.format(result.amount)}을 기록했습니다.`);
+  if (result.document) addLog('story', `새로운 흔적이 이어졌습니다: ${result.document.title}`);
+  else addLog('record', `지식 ${number.format(result.amount)}을 기록했습니다.`);
   checkpoint();
   render();
 }
@@ -128,7 +147,7 @@ function render() {
   $('#story-fragment').disabled = !currentStory;
   $('#story-archive-count').textContent = `${state.storyArchiveIds.length}/5`;
   $('#story-archive').innerHTML = state.storyArchiveIds.map((id) => STORY_FRAGMENTS_BY_ID.get(id)).filter(Boolean).map((fragment) => `<li>${fragment.text}</li>`).join('') || '<li>터치해 보관한 조각이 없습니다.</li>';
-  $('#archive-count').textContent = `${state.discoveredTextIds.length}/${MANIFEST.length}`;
+  $('#story-combinations').innerHTML = revealedStoryCombinations(state).map((combination) => `<article class="combination"><h3>${combination.title}</h3><p>${combination.text}</p></article>`).join('') || '<p>두 개 이상의 조각이 맞물리면 더 긴 기록이 나타납니다.</p>';
   $('#save-status').textContent = saveError ? '저장 오류 — Export로 백업하세요.' : `자동 저장됨 · ${new Date(state.lastSavedAtMs).toLocaleTimeString('ko-KR')}`;
 
   $('#upgrades').innerHTML = ['recordPower', 'scribe', 'archiveRoom'].map((id) => {
@@ -140,8 +159,6 @@ function render() {
     return `<div class="upgrade"><div><strong>${names[id]} Lv.${level}</strong><small>${effects[id]} · 비용 ${cost}</small></div><button type="button" data-upgrade="${id}" ${maxed ? 'disabled' : ''}>구매</button></div>`;
   }).join('');
 
-  const documents = state.discoveredTextIds.map((id) => MANIFEST.find((item) => item.id === id)).filter(Boolean);
-  $('#archive').innerHTML = documents.length ? documents.map((doc) => `<article class="document"><h3>${doc.title}</h3><small>${doc.author} · ${doc.type}</small><p>${doc.body}</p></article>`).join('') : '<p>발견한 문서가 여기에 보관됩니다.</p>';
   $('#event-log').innerHTML = logs.length ? logs.map((item) => `<li><span>${item.text}</span> <time>${new Date(item.at).toLocaleTimeString('ko-KR')}</time></li>`).join('') : '<li>아직 기록이 없습니다.</li>';
 }
 
@@ -150,7 +167,7 @@ $('#story-fragment').addEventListener('click', () => {
   const result = touchStoryFragment(state, state.storyFragmentId);
   if (!result.touched) return;
   state = result.state;
-  addLog('story', '이야기 조각을 보관함에 남겼습니다.');
+  addLog('story', '이야기 조각을 터치한 지식에 남겼습니다.');
   checkpoint();
   render();
 });

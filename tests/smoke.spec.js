@@ -10,7 +10,7 @@ for (const viewport of [
   { width: 673, height: 841, name: 'fold-unfolded-portrait' },
   { width: 1366, height: 768, name: 'desktop' }
 ]) {
-  test(`V6 ${viewport.name} has no horizontal overflow`, async ({ page }) => {
+  test(`V7 ${viewport.name} has no horizontal overflow`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('http://127.0.0.1:4173/index.html');
     await expect(page.locator('#record')).toBeVisible();
@@ -18,19 +18,50 @@ for (const viewport of [
   });
 }
 
-test('native button and archive are usable', async ({ page }) => {
+test('touched knowledge and combination story are usable', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/index.html');
   await page.locator('#record').press('Enter');
   await expect(page.locator('#knowledge')).toHaveText('1');
-  await expect(page.locator('#archive')).toContainText('첫 소실 기록');
+  await expect(page.locator('#archive')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText('문서 보관함');
   await expect(page.locator('#story-fragment')).toBeVisible();
   await page.locator('#story-fragment').click();
   await expect(page.locator('#story-archive-count')).toHaveText('1/5');
   await expect(page.locator('#story-archive li')).toHaveCount(1);
-  await page.locator('summary').first().press('Space');
+
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('last-library.save.v1')));
+  save.storyArchiveIds = ['ruins.fragment.1', 'survivors.fragment.6'];
+  await page.context().addInitScript((next) => localStorage.setItem('last-library.save.v1', JSON.stringify(next)), save);
+  await page.reload();
+  await expect(page.locator('#story-combinations')).toContainText('불이 시작된 곳');
+  await expect(page.locator('#story-combinations')).toContainText('재는 도서관에서 시작된 것이 아니었다');
+});
+
+test('chapter transition announces and highlights the new chapter', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/index.html');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('last-library.save.v1')));
+  save.totalKnowledge = 300;
+  save.knowledge = 300;
+  save.storyChapter = 'ruins';
+  save.storyFragmentId = 'ruins.fragment.1';
+  save.storyNextUpdateAtMs = Date.now() + 60_000;
+  await page.context().addInitScript((next) => localStorage.setItem('last-library.save.v1', JSON.stringify(next)), save);
+  await page.reload();
+  await expect(page.locator('#chapter-transition')).toBeVisible();
+  await expect(page.locator('#chapter-transition')).toContainText('생존자의 시대');
+  await expect(page.locator('#chapter-transition')).toHaveAttribute('aria-live', 'assertive');
+});
+
+test('reset clears touched knowledge and combinations', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/index.html');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('last-library.save.v1')));
+  save.storyArchiveIds = ['ruins.fragment.1', 'survivors.fragment.6'];
+  await page.context().addInitScript((next) => localStorage.setItem('last-library.save.v1', JSON.stringify(next)), save);
+  await page.reload();
   await page.locator('summary').nth(1).click();
   page.once('dialog', (dialog) => dialog.accept());
   await page.locator('#reset').click();
   await expect(page.locator('#knowledge')).toHaveText('0');
   await expect(page.locator('#story-archive-count')).toHaveText('0/5');
+  await expect(page.locator('#story-combinations')).toContainText('두 개 이상의 조각');
 });

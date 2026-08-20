@@ -1,4 +1,4 @@
-import { MANIFEST, MANIFEST_BY_ID, CHAPTERS, STORY_FRAGMENTS, STORY_FRAGMENTS_BY_ID } from './content.js';
+import { MANIFEST, MANIFEST_BY_ID, CHAPTERS, STORY_FRAGMENTS, STORY_FRAGMENTS_BY_ID, STORY_COMBINATIONS } from './content.js';
 
 export const SAVE_KEY = 'last-library.save.v1';
 export const ARCHIVE_MAX = 8;
@@ -117,6 +117,11 @@ export function touchStoryFragment(state, id) {
   const next = cloneState(state);
   next.storyArchiveIds = [id, ...next.storyArchiveIds.filter((item) => item !== id)].slice(0, STORY_ARCHIVE_MAX);
   return { state: next, touched: true };
+}
+
+export function revealedStoryCombinations(state) {
+  const touched = new Set(state.storyArchiveIds ?? []);
+  return STORY_COMBINATIONS.filter((combination) => combination.requiredFragmentIds.filter((id) => touched.has(id)).length >= combination.minimumFragments);
 }
 
 export function requirementMet(state, item) {

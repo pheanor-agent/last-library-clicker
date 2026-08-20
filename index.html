@@ -16,6 +16,8 @@
       <p class="save-status" id="save-status" role="status">저장 준비 중…</p>
     </header>
 
+    <div id="chapter-transition" class="chapter-transition" role="status" aria-live="assertive" tabindex="-1" hidden></div>
+
     <div class="layout">
       <section class="main-column" aria-label="게임 진행">
         <section class="goal panel" aria-labelledby="goal-title">
@@ -28,7 +30,7 @@
           <h2 id="story-title">읽히지 않은 문장</h2>
           <p class="story-chapter" id="story-chapter">폐허의 시대 · 이야기 조각</p>
           <button class="story-fragment" id="story-fragment" type="button">아직 읽히지 않은 문장이 어둠 속에 남아 있습니다.</button>
-          <small>문장을 터치하면 문서 보관함에 남습니다.</small>
+          <small>문장을 터치하면 터치한 지식에 남습니다.</small>
         </section>
 
         <section class="metrics panel" aria-label="현재 자원">
@@ -50,12 +52,12 @@
         </section>
       </section>
 
-      <aside class="side-column" aria-label="보관함과 저장">
+      <aside class="side-column" aria-label="터치한 지식과 저장">
         <details class="panel" open>
-          <summary>문서 보관함 <span id="archive-count">0/9</span></summary>
-          <div class="archive" id="archive"><p>발견한 문서가 여기에 보관됩니다.</p></div>
-          <h3 class="archive-subtitle">최근 이야기 조각 <span id="story-archive-count">0/5</span></h3>
+          <summary>터치한 지식 <span id="story-archive-count">0/5</span></summary>
           <ol class="story-archive" id="story-archive"><li>터치해 보관한 조각이 없습니다.</li></ol>
+          <h3 class="archive-subtitle">조합된 기록</h3>
+          <div class="story-combinations" id="story-combinations"><p>두 개 이상의 조각이 맞물리면 더 긴 기록이 나타납니다.</p></div>
         </details>
 
         <details class="panel">
