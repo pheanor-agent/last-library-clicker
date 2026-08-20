@@ -1,7 +1,7 @@
 import {
   SAVE_KEY, createInitialState, derive, record, applyElapsed, applyOffline,
   buyUpgrade, upgradeCost, encodeExport, decodeImport, validateState, logEntry,
-  advanceStory, touchStoryFragment, revealedStoryCombinations, resetState
+  advanceStory, confirmChapter, touchStoryFragment, revealedStoryCombinations, resetState
 } from './game.js';
 import { MANIFEST, STORY_FRAGMENTS_BY_ID } from './content.js';
 
@@ -110,6 +110,18 @@ function displayRecord() {
   render();
 }
 
+function displayAdvanceChapter() {
+  checkpoint();
+  const result = confirmChapter(state);
+  if (!result.confirmed) return render();
+  state = result.state;
+  updateStory();
+  showChapterTransition(result.chapter.id);
+  addLog('story', `${result.chapter.label}으로 넘어갔습니다. 새로운 기록을 시작합니다.`);
+  checkpoint();
+  render();
+}
+
 function displayUpgrade(id) {
   checkpoint();
   const result = buyUpgrade(state, id);
@@ -142,6 +154,12 @@ function render() {
   $('#rate').textContent = `${number.format(details.autoRatePerSec)} /초`;
   $('#stage').textContent = details.stageLabel;
   $('#goal').textContent = details.currentGoal;
+  const advanceButton = $('#advance-chapter');
+  advanceButton.hidden = !details.pendingChapter;
+  if (details.pendingChapter) {
+    advanceButton.textContent = `${details.pendingChapter.label}으로 이동`;
+    advanceButton.setAttribute('aria-label', `${details.pendingChapter.label}으로 이동. 누적 지식 ${number.format(details.pendingChapter.threshold)}에 도달했습니다.`);
+  }
   $('#story-chapter').textContent = `${details.stageLabel} · 이야기 조각`;
   $('#story-fragment').textContent = currentStory?.text ?? '아직 읽히지 않은 문장이 어둠 속에 남아 있습니다.';
   $('#story-fragment').disabled = !currentStory;
@@ -163,6 +181,7 @@ function render() {
 }
 
 $('#record').addEventListener('click', displayRecord);
+$('#advance-chapter').addEventListener('click', displayAdvanceChapter);
 $('#story-fragment').addEventListener('click', () => {
   const result = touchStoryFragment(state, state.storyFragmentId);
   if (!result.touched) return;

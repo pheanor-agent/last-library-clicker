@@ -40,13 +40,16 @@ test('touched knowledge and combination story are usable', async ({ page }) => {
 test('chapter transition announces and highlights the new chapter', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/index.html');
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('last-library.save.v1')));
-  save.totalKnowledge = 300;
-  save.knowledge = 300;
+  save.totalKnowledge = 850;
+  save.knowledge = 850;
   save.storyChapter = 'ruins';
   save.storyFragmentId = 'ruins.fragment.1';
   save.storyNextUpdateAtMs = Date.now() + 60_000;
   await page.context().addInitScript((next) => localStorage.setItem('last-library.save.v1', JSON.stringify(next)), save);
   await page.reload();
+  await expect(page.locator('#chapter-transition')).toBeHidden();
+  await expect(page.locator('#advance-chapter')).toBeVisible();
+  await page.locator('#advance-chapter').click();
   await expect(page.locator('#chapter-transition')).toBeVisible();
   await expect(page.locator('#chapter-transition')).toContainText('생존자의 시대');
   await expect(page.locator('#chapter-transition')).toHaveAttribute('aria-live', 'assertive');

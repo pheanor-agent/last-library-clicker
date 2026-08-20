@@ -13,15 +13,15 @@ export const MANIFEST_BY_ID = new Map(MANIFEST.map((item) => [item.id, item]));
 
 export const CHAPTERS = [
   { id: 'ruins', label: '폐허의 시대', threshold: 0, goal: '첫 기록을 남기세요.' },
-  { id: 'survivors', label: '생존자의 시대', threshold: 300, goal: '생존자의 흔적을 모으세요.' },
-  { id: 'whispers', label: '속삭임의 시대', threshold: 800, goal: '지워진 목소리의 출처를 추적하세요.' },
-  { id: 'resistance', label: '저항의 시대', threshold: 1_500, goal: '기록을 지우는 손에 맞서세요.' },
-  { id: 'archive', label: '심층 보관소의 시대', threshold: 2_400, goal: '도서관 아래의 원본을 깨우세요.' },
-  { id: 'echoes', label: '메아리의 시대', threshold: 3_450, goal: '서로 다른 시간의 메아리를 맞춰 보세요.' },
-  { id: 'mirror', label: '거울 기록의 시대', threshold: 4_600, goal: '기록하는 자와 기록되는 자를 구분하세요.' },
-  { id: 'threshold', label: '경계의 시대', threshold: 5_800, goal: '도서관과 바깥의 경계를 확인하세요.' },
-  { id: 'dawn', label: '새벽의 시대', threshold: 7_000, goal: '아직 쓰이지 않은 첫 문장을 지키세요.' },
-  { id: 'chronicle', label: '연대의 시대', threshold: 8_200, goal: '최초 명령의 진짜 의미를 기록하세요.' }
+  { id: 'survivors', label: '생존자의 시대', threshold: 850, goal: '생존자의 흔적을 모으세요.' },
+  { id: 'whispers', label: '속삭임의 시대', threshold: 2_200, goal: '지워진 목소리의 출처를 추적하세요.' },
+  { id: 'resistance', label: '저항의 시대', threshold: 4_050, goal: '기록을 지우는 손에 맞서세요.' },
+  { id: 'archive', label: '심층 보관소의 시대', threshold: 6_400, goal: '도서관 아래의 원본을 깨우세요.' },
+  { id: 'echoes', label: '메아리의 시대', threshold: 9_250, goal: '서로 다른 시간의 메아리를 맞춰 보세요.' },
+  { id: 'mirror', label: '거울 기록의 시대', threshold: 12_600, goal: '기록하는 자와 기록되는 자를 구분하세요.' },
+  { id: 'threshold', label: '경계의 시대', threshold: 16_450, goal: '도서관과 바깥의 경계를 확인하세요.' },
+  { id: 'dawn', label: '새벽의 시대', threshold: 20_800, goal: '아직 쓰이지 않은 첫 문장을 지키세요.' },
+  { id: 'chronicle', label: '연대의 시대', threshold: 25_650, goal: '최초 명령의 진짜 의미를 기록하세요.' }
 ];
 
 const CHAPTER_TEXT = {

@@ -125,7 +125,7 @@ GitHub Pages project site는 일반적으로 repository subpath에서 실행될 
 - [ ] `recordPower`와 `scribe` 구매가 동작한다.
 - [ ] `archiveRoom`은 offline cap만 증가시킨다.
 - [ ] active/offline 생산 단위가 초 단위로 일치한다.
-- [ ] `totalKnowledge` 300/800/1500/2400/3450/4600/5800/7000/8200에서 chapter가 재현된다.
+- [ ] `totalKnowledge` 850/2200/4050/6400/9250/12600/16450/20800/25650에서 pending chapter가 생성되고 버튼 확인 후 한 단계씩 전환된다.
 - [ ] 자동 생산만으로 문서가 발견되지 않는다.
 - [ ] 최근 로그 10개, 터치한 지식 5개, 조합된 기록이 정상이다.
 

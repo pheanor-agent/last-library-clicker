@@ -19,6 +19,7 @@ export function createInitialState(now = Date.now()) {
     storyFragmentId: null,
     storyArchiveIds: [],
     storyChapter: 'ruins',
+    pendingChapterId: null,
     storyLastUpdatedAtMs: 0,
     storyLastKnowledge: 0,
     storyRecordCount: 0,
@@ -37,6 +38,7 @@ export function cloneState(state) {
     storyFragmentId: state.storyFragmentId ?? null,
     storyArchiveIds: Array.isArray(state.storyArchiveIds) ? [...state.storyArchiveIds] : [],
     storyChapter: state.storyChapter ?? 'ruins',
+    pendingChapterId: state.pendingChapterId ?? null,
     storyLastUpdatedAtMs: state.storyLastUpdatedAtMs ?? 0,
     storyLastKnowledge: state.storyLastKnowledge ?? 0,
     storyRecordCount: state.storyRecordCount ?? 0,
@@ -46,7 +48,7 @@ export function cloneState(state) {
 }
 
 export function derive(state) {
-  const chapter = [...CHAPTERS].reverse().find((item) => state.totalKnowledge >= item.threshold) ?? CHAPTERS[0];
+  const chapter = CHAPTERS.find((item) => item.id === state.storyChapter) ?? CHAPTERS[0];
   const nextChapter = CHAPTERS[CHAPTERS.indexOf(chapter) + 1] ?? null;
   const chapterProgress = nextChapter
     ? (state.totalKnowledge - chapter.threshold) / (nextChapter.threshold - chapter.threshold)
@@ -57,11 +59,33 @@ export function derive(state) {
     stageLabel: chapter.label,
     chapterProgress: Math.min(1, Math.max(0, chapterProgress)),
     moodPhase,
+    chapterReady: Boolean(nextChapter && (state.pendingChapterId === nextChapter.id || state.totalKnowledge >= nextChapter.threshold)),
+    pendingChapter: nextChapter && (state.pendingChapterId === nextChapter.id || state.totalKnowledge >= nextChapter.threshold) ? nextChapter : null,
     clickPower: 1 + state.upgrades.recordPower,
     autoRatePerSec: state.upgrades.scribe,
     offlineCapHours: 8 + state.upgrades.archiveRoom * 2,
     currentGoal: chapter.goal
   };
+}
+
+export function syncChapterUnlock(state) {
+  const next = cloneState(state);
+  const index = CHAPTERS.findIndex((item) => item.id === next.storyChapter);
+  const following = CHAPTERS[index + 1] ?? null;
+  if (!following) next.pendingChapterId = null;
+  else if (next.totalKnowledge >= following.threshold) next.pendingChapterId = following.id;
+  return next;
+}
+
+export function confirmChapter(state) {
+  const next = syncChapterUnlock(state);
+  const index = CHAPTERS.findIndex((item) => item.id === next.storyChapter);
+  const following = CHAPTERS[index + 1] ?? null;
+  if (!following || next.pendingChapterId !== following.id) return { state: next, confirmed: false, chapter: null };
+  next.storyChapter = following.id;
+  next.pendingChapterId = null;
+  next.storyFragmentId = null;
+  return { state: syncChapterUnlock(next), confirmed: true, chapter: following };
 }
 
 function nextStage(stage) {
@@ -146,11 +170,12 @@ export function selectNextDocument(state, manifest = MANIFEST) {
 }
 
 export function record(state, manifest = MANIFEST) {
-  const next = cloneState(state);
+  let next = cloneState(state);
   const amount = derive(next).clickPower;
   next.knowledge += amount;
   next.totalKnowledge += amount;
   next.storyRecordCount += 1;
+  next = syncChapterUnlock(next);
   const document = selectNextDocument(next, manifest);
   if (document) next.discoveredTextIds.push(document.id);
   return { state: next, amount, document };
@@ -170,7 +195,7 @@ export function applyElapsed(state, elapsedSec) {
     next.knowledge += gain;
     next.totalKnowledge += gain;
   }
-  return { state: next, gain, elapsedSec: seconds };
+  return { state: gain > 0 ? syncChapterUnlock(next) : next, gain, elapsedSec: seconds };
 }
 
 export function applyOffline(state, nowMs) {
@@ -216,6 +241,7 @@ export function validateState(candidate) {
     replay.discoveredTextIds.push(id);
   }
   if (!CHAPTERS.some((item) => item.id === candidate.storyChapter)) return { ok: false, reason: 'unknown-story-chapter' };
+  if (candidate.pendingChapterId !== undefined && candidate.pendingChapterId !== null && !CHAPTERS.some((item) => item.id === candidate.pendingChapterId)) return { ok: false, reason: 'unknown-pending-chapter' };
   if (candidate.storyFragmentId != null && !STORY_FRAGMENTS_BY_ID.has(candidate.storyFragmentId)) return { ok: false, reason: 'unknown-story-fragment' };
   if (candidate.storyArchiveIds !== undefined && (!Array.isArray(candidate.storyArchiveIds) || candidate.storyArchiveIds.length > STORY_ARCHIVE_MAX || new Set(candidate.storyArchiveIds).size !== candidate.storyArchiveIds.length || candidate.storyArchiveIds.some((id) => !STORY_FRAGMENTS_BY_ID.has(id)))) return { ok: false, reason: 'story-archive' };
   if (candidate.storyLastUpdatedAtMs !== undefined && !isFiniteNonNegativeInteger(candidate.storyLastUpdatedAtMs)) return { ok: false, reason: 'story-timestamp' };

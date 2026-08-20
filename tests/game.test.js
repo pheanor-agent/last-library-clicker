@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createInitialState, derive, record, applyElapsed, applyOffline,
-  buyUpgrade, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment,
+  buyUpgrade, confirmChapter, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment,
   revealedStoryCombinations, resetState, STORY_TIME_MIN_MS, STORY_TIME_MAX_MS, STORY_RECORD_MIN, STORY_RECORD_MAX
 } from '../src/game.js';
 import { CHAPTERS, MANIFEST, STORY_COMBINATIONS, STORY_FRAGMENTS } from '../src/content.js';
@@ -39,12 +39,12 @@ test('V2: remainder is preserved and archiveRoom is cap-only', () => {
 });
 
 test('V3: milestones and manual-only document sequence', () => {
-  let state = stateAt({ totalKnowledge: 300, knowledge: 300, discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03'] });
+  let state = stateAt({ totalKnowledge: 850, knowledge: 850, storyChapter: 'survivors', discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03'] });
   const first = record(state);
   assert.equal(first.document.id, 'survivors.01');
   const production = applyElapsed({ ...first.state, upgrades: { ...first.state.upgrades, scribe: 1 } }, 1000);
   assert.deepEqual(production.state.discoveredTextIds, first.state.discoveredTextIds);
-  state = stateAt({ totalKnowledge: 8_200, knowledge: 8_200, discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03', 'survivors.01', 'survivors.02', 'survivors.03'] });
+  state = stateAt({ totalKnowledge: 25_650, knowledge: 25_650, storyChapter: 'chronicle', discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03', 'survivors.01', 'survivors.02', 'survivors.03'] });
   assert.equal(record(state).document.id, 'chronicle.01');
 });
 
@@ -86,11 +86,11 @@ test('Story: initial and timed updates stay inside the current chapter', () => {
 });
 
 test('Story: chapter transition updates immediately and touch archive keeps five newest', () => {
-  const base = stateAt({ totalKnowledge: 300, knowledge: 300, storyChapter: 'ruins', storyFragmentId: 'ruins.fragment.01', storyLastUpdatedAtMs: 90_000, storyLastKnowledge: 99 });
+  const base = stateAt({ totalKnowledge: 850, knowledge: 850, storyChapter: 'ruins', storyFragmentId: 'ruins.fragment.01', storyLastUpdatedAtMs: 90_000, storyLastKnowledge: 99 });
   const changed = advanceStory(base, 90_001, () => 0.5);
   assert.equal(changed.updated, true);
-  assert.equal(changed.reason, 'chapter');
-  assert.equal(changed.fragment.chapter, 'survivors');
+  assert.equal(changed.reason, 'time');
+  assert.equal(changed.fragment.chapter, 'ruins');
 
   let state = createInitialState(1_000);
   for (const fragment of STORY_FRAGMENTS.slice(0, 6)) {
@@ -106,6 +106,21 @@ test('Story: malformed story archive fails closed', () => {
   const state = createInitialState(1_000);
   assert.equal(validateState({ ...state, storyArchiveIds: ['unknown.fragment'] }).ok, false);
   assert.equal(validateState({ ...state, storyArchiveIds: STORY_FRAGMENTS.slice(0, 6).map((item) => item.id) }).ok, false);
+  assert.equal(validateState({ ...state, pendingChapterId: 'unknown.chapter' }).ok, false);
+});
+
+test('Story: knowledge threshold creates a pending chapter and confirmation advances one chapter', () => {
+  const reached = record(stateAt({ totalKnowledge: 849, knowledge: 849, storyChapter: 'ruins' })).state;
+  assert.equal(reached.totalKnowledge, 850);
+  assert.equal(reached.storyChapter, 'ruins');
+  assert.equal(reached.pendingChapterId, 'survivors');
+  assert.equal(derive(reached).chapterReady, true);
+
+  const confirmed = confirmChapter(reached);
+  assert.equal(confirmed.confirmed, true);
+  assert.equal(confirmed.state.storyChapter, 'survivors');
+  assert.equal(confirmed.state.pendingChapterId, null);
+  assert.equal(confirmed.state.storyFragmentId, null);
 });
 
 test('Story: refresh schedule is 30-60 seconds or 10-20 record clicks', () => {
@@ -121,18 +136,18 @@ test('Story: refresh schedule is 30-60 seconds or 10-20 record clicks', () => {
   assert.equal(advanceStory(state, 2_000, () => 0.5).updated, true);
 });
 
-test('Story: six chapters widen thresholds and moods progress inside a chapter', () => {
-  assert.deepEqual(CHAPTERS.map((chapter) => chapter.threshold), [0, 300, 800, 1_500, 2_400, 3_450, 4_600, 5_800, 7_000, 8_200]);
+test('Story: ten chapters use acceleration-compensated thresholds and moods progress inside a chapter', () => {
+  assert.deepEqual(CHAPTERS.map((chapter) => chapter.threshold), [0, 850, 2_200, 4_050, 6_400, 9_250, 12_600, 16_450, 20_800, 25_650]);
   for (const chapter of CHAPTERS) {
     const normal = STORY_FRAGMENTS.filter((fragment) => fragment.chapter === chapter.id && !fragment.foreshadow);
     assert.equal(normal.length, 15);
     assert.deepEqual([...new Set(normal.map((fragment) => fragment.phase))], [1, 2, 3]);
   }
   assert.equal(derive(stateAt({ totalKnowledge: 1 })).moodPhase, 1);
-  assert.equal(derive(stateAt({ totalKnowledge: 100 })).moodPhase, 2);
-  assert.equal(derive(stateAt({ totalKnowledge: 250 })).moodPhase, 3);
-  assert.equal(derive(stateAt({ totalKnowledge: 800 })).stage, 'whispers');
-  assert.equal(derive(stateAt({ totalKnowledge: 8_200 })).stage, 'chronicle');
+  assert.equal(derive(stateAt({ totalKnowledge: 300 })).moodPhase, 2);
+  assert.equal(derive(stateAt({ totalKnowledge: 700 })).moodPhase, 3);
+  assert.equal(derive(stateAt({ totalKnowledge: 850 })).stage, 'ruins');
+  assert.equal(derive(stateAt({ totalKnowledge: 850, storyChapter: 'survivors' })).stage, 'survivors');
 });
 
 test('Story: curated combinations reveal when two required fragments are touched', () => {
