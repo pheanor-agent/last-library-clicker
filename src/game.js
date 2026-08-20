@@ -1,4 +1,4 @@
-import { MANIFEST, MANIFEST_BY_ID, STORY_FRAGMENTS, STORY_FRAGMENTS_BY_ID } from './content.js';
+import { MANIFEST, MANIFEST_BY_ID, CHAPTERS, STORY_FRAGMENTS, STORY_FRAGMENTS_BY_ID } from './content.js';
 
 export const SAVE_KEY = 'last-library.save.v1';
 export const ARCHIVE_MAX = 8;
@@ -46,20 +46,27 @@ export function cloneState(state) {
 }
 
 export function derive(state) {
-  const stage = state.totalKnowledge < 100 ? 'ruins' : state.totalKnowledge < 1000 ? 'survivors' : 'chronicle';
-  const stageLabel = { ruins: '폐허의 시대', survivors: '생존자의 시대', chronicle: '연대의 시대' }[stage];
+  const chapter = [...CHAPTERS].reverse().find((item) => state.totalKnowledge >= item.threshold) ?? CHAPTERS[0];
+  const nextChapter = CHAPTERS[CHAPTERS.indexOf(chapter) + 1] ?? null;
+  const chapterProgress = nextChapter
+    ? (state.totalKnowledge - chapter.threshold) / (nextChapter.threshold - chapter.threshold)
+    : 1;
+  const moodPhase = Math.min(3, Math.floor(Math.max(0, chapterProgress) * 3) + 1);
   return {
-    stage,
-    stageLabel,
+    stage: chapter.id,
+    stageLabel: chapter.label,
+    chapterProgress: Math.min(1, Math.max(0, chapterProgress)),
+    moodPhase,
     clickPower: 1 + state.upgrades.recordPower,
     autoRatePerSec: state.upgrades.scribe,
     offlineCapHours: 8 + state.upgrades.archiveRoom * 2,
-    currentGoal: stage === 'ruins' ? '첫 기록을 남기세요.' : stage === 'survivors' ? '생존자의 기록을 모으세요.' : '최초 명령의 흔적을 찾으세요.'
+    currentGoal: chapter.goal
   };
 }
 
 function nextStage(stage) {
-  return { ruins: 'survivors', survivors: 'chronicle', chronicle: null }[stage];
+  const index = CHAPTERS.findIndex((item) => item.id === stage);
+  return CHAPTERS[index + 1]?.id ?? null;
 }
 
 function weightedPick(items, random) {
@@ -69,9 +76,11 @@ function weightedPick(items, random) {
 }
 
 export function selectStoryFragment(state, random = Math.random) {
-  const chapter = derive(state).stage;
+  const details = derive(state);
+  const chapter = details.stage;
   const archived = new Set(state.storyArchiveIds ?? []);
-  let candidates = STORY_FRAGMENTS.filter((item) => item.chapter === chapter && item.id !== state.storyFragmentId && !archived.has(item.id));
+  let candidates = STORY_FRAGMENTS.filter((item) => item.chapter === chapter && item.phase === details.moodPhase && item.id !== state.storyFragmentId && !archived.has(item.id));
+  if (!candidates.length) candidates = STORY_FRAGMENTS.filter((item) => item.chapter === chapter && item.phase === details.moodPhase && item.id !== state.storyFragmentId);
   if (!candidates.length) candidates = STORY_FRAGMENTS.filter((item) => item.chapter === chapter && item.id !== state.storyFragmentId);
   const following = nextStage(chapter);
   if (following && random() < 0.12) {
@@ -201,6 +210,7 @@ export function validateState(candidate) {
     if (!requirementMet({ ...candidate, discoveredTextIds: replay.discoveredTextIds }, item)) return { ok: false, reason: 'trigger-order' };
     replay.discoveredTextIds.push(id);
   }
+  if (!CHAPTERS.some((item) => item.id === candidate.storyChapter)) return { ok: false, reason: 'unknown-story-chapter' };
   if (candidate.storyFragmentId != null && !STORY_FRAGMENTS_BY_ID.has(candidate.storyFragmentId)) return { ok: false, reason: 'unknown-story-fragment' };
   if (candidate.storyArchiveIds !== undefined && (!Array.isArray(candidate.storyArchiveIds) || candidate.storyArchiveIds.length > STORY_ARCHIVE_MAX || new Set(candidate.storyArchiveIds).size !== candidate.storyArchiveIds.length || candidate.storyArchiveIds.some((id) => !STORY_FRAGMENTS_BY_ID.has(id)))) return { ok: false, reason: 'story-archive' };
   if (candidate.storyLastUpdatedAtMs !== undefined && !isFiniteNonNegativeInteger(candidate.storyLastUpdatedAtMs)) return { ok: false, reason: 'story-timestamp' };

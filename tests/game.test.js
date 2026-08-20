@@ -5,7 +5,7 @@ import {
   buyUpgrade, decodeImport, encodeExport, validateState, advanceStory, touchStoryFragment,
   resetState, STORY_TIME_MIN_MS, STORY_TIME_MAX_MS, STORY_RECORD_MIN, STORY_RECORD_MAX
 } from '../src/game.js';
-import { MANIFEST, STORY_FRAGMENTS } from '../src/content.js';
+import { CHAPTERS, MANIFEST, STORY_FRAGMENTS } from '../src/content.js';
 
 const stateAt = (changes = {}) => ({ ...createInitialState(1_000), ...changes, upgrades: { ...createInitialState(1_000).upgrades, ...(changes.upgrades ?? {}) } });
 
@@ -44,7 +44,7 @@ test('V3: milestones and manual-only document sequence', () => {
   assert.equal(first.document.id, 'survivors.01');
   const production = applyElapsed({ ...first.state, upgrades: { ...first.state.upgrades, scribe: 1 } }, 1000);
   assert.deepEqual(production.state.discoveredTextIds, first.state.discoveredTextIds);
-  state = stateAt({ totalKnowledge: 1000, knowledge: 1000, discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03', 'survivors.01', 'survivors.02', 'survivors.03'] });
+  state = stateAt({ totalKnowledge: 10_000, knowledge: 10_000, discoveredTextIds: ['ruins.01', 'ruins.02', 'ruins.03', 'survivors.01', 'survivors.02', 'survivors.03'] });
   assert.equal(record(state).document.id, 'chronicle.01');
 });
 
@@ -119,6 +119,20 @@ test('Story: refresh schedule is 30-60 seconds or 10-20 record clicks', () => {
   assert.equal(advanceStory(state, 2_000, () => 0.5).updated, false);
   state = record(state).state;
   assert.equal(advanceStory(state, 2_000, () => 0.5).updated, true);
+});
+
+test('Story: six chapters widen thresholds and moods progress inside a chapter', () => {
+  assert.deepEqual(CHAPTERS.map((chapter) => chapter.threshold), [0, 100, 500, 1_500, 4_000, 10_000]);
+  for (const chapter of CHAPTERS) {
+    const normal = STORY_FRAGMENTS.filter((fragment) => fragment.chapter === chapter.id && !fragment.foreshadow);
+    assert.equal(normal.length, 12);
+    assert.deepEqual([...new Set(normal.map((fragment) => fragment.phase))], [1, 2, 3]);
+  }
+  assert.equal(derive(stateAt({ totalKnowledge: 1 })).moodPhase, 1);
+  assert.equal(derive(stateAt({ totalKnowledge: 50 })).moodPhase, 2);
+  assert.equal(derive(stateAt({ totalKnowledge: 90 })).moodPhase, 3);
+  assert.equal(derive(stateAt({ totalKnowledge: 500 })).stage, 'whispers');
+  assert.equal(derive(stateAt({ totalKnowledge: 10_000 })).stage, 'chronicle');
 });
 
 test('Reset: returns a clean initial state', () => {
